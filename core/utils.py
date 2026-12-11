@@ -210,17 +210,60 @@ class TitleMatcher:
         c = n.replace(" ", "")
         if c in self.compact:
             return self.compact[c], 1.0
-        best, best_score = None, 0.0
+        # Judul di alokasi memuat judul bank soal (ada tambahan kata),
+        # mis. "Sang Panglima Kaum Muslim Khalid bin Walid" -> "Khalid bin Walid"
+        hit = self._match_by_words(n)
+        if hit:
+            return hit, 0.95
+        best, best_score, second = None, 0.0, 0.0
         for key, title in self.norm.items():
             sc = SequenceMatcher(None, n, key).ratio()
             # judul yang satu berisi judul lain (mis. tambahan kata)
             if len(n) >= 5 and len(key) >= 5 and (n in key or key in n):
                 sc = max(sc, 0.85 * min(len(n), len(key)) / max(len(n), len(key)) + 0.15)
             if sc > best_score:
-                best, best_score = title, sc
+                best, best_score, second = title, sc, best_score
+            elif sc > second:
+                second = sc
+        if best_score >= threshold and best_score - second < 0.01:
+            return None, round(best_score, 3)  # ambigu (mis. "Perang Dunia" tanpa angka 1/2)
         if best_score >= threshold:
             return best, round(best_score, 3)
         return None, round(best_score, 3)
+
+    @staticmethod
+    def _words_in(needle, hay) -> bool:
+        """Semua kata `needle` ada di `hay` (urutan bebas, toleran salah ketik; angka harus sama)."""
+        for w in needle:
+            ok = False
+            for h in hay:
+                if w == h:
+                    ok = True
+                elif not (w.isdigit() or h.isdigit()) and len(w) >= 4 and \
+                        SequenceMatcher(None, w, h).ratio() >= 0.8:
+                    ok = True
+                if ok:
+                    break
+            if not ok:
+                return False
+        return True
+
+    def _match_by_words(self, n: str):
+        words = n.split()
+        # 1) judul bank soal terkandung di judul alokasi -> pilih judul terpanjang
+        cands = [(len(k), t) for k, t in self.norm.items()
+                 if len(k.replace(" ", "")) >= 5 and self._words_in(k.split(), words)]
+        if cands:
+            cands.sort(reverse=True)
+            if len(cands) == 1 or cands[0][0] > cands[1][0]:
+                return cands[0][1]
+            return None  # ambigu
+        # 2) judul alokasi lebih pendek (kata hilang), mis. "Hamka" -> "Kisah Hamka"; hanya jika unik
+        if len(n.replace(" ", "")) >= 5:
+            cands = [t for k, t in self.norm.items() if self._words_in(words, k.split())]
+            if len(cands) == 1:
+                return cands[0]
+        return None
 
     def suggest(self, raw: str) -> str:
         n = _norm_title(raw)
