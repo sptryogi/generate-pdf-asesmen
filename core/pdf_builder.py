@@ -24,9 +24,17 @@ def format_tanggal(d) -> str:
 
 
 def _safe(s) -> str:
-    """Helvetica bawaan memakai WinAnsi; ganti karakter di luar cp1252 agar tidak jadi kotak."""
-    s = "" if s is None else str(s)
-    return s.encode("cp1252", errors="replace").decode("cp1252").replace("\ufffd", "?")
+    """Helvetica bawaan memakai WinAnsi; huruf di luar cp1252 (mis. 'ā') diubah ke huruf dasarnya."""
+    import unicodedata
+    out = []
+    for ch in ("" if s is None else str(s)):
+        try:
+            ch.encode("cp1252")
+            out.append(ch)
+        except UnicodeEncodeError:
+            base = unicodedata.normalize("NFKD", ch).encode("ascii", "ignore").decode()
+            out.append(base or "?")
+    return "".join(out)
 
 
 def _wrap(text, font, size, width):

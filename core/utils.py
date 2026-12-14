@@ -13,9 +13,7 @@ POOL_RANDOM_PATH = DATA_DIR / "pool_random.csv"
 MURID_PATH = DATA_DIR / "murid.csv"
 
 # Alias judul yang namanya berbeda jauh dengan bank soal
-TITLE_ALIASES = {
-    "legenda selat bali": "Terjadinya Selat Bali",
-}
+TITLE_ALIASES = {}  # contoh: {"nama lain": "Judul di bank soal"}
 
 LEVELS = {"mahir": "Mahir", "madya": "Madya", "pemula": "Pemula"}
 

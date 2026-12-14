@@ -17,7 +17,7 @@ Isi ZIP: `NIS_Nama[_akhiran].pdf` untuk tiap murid + `_laporan_generate.xlsx`.
 
 ## Data bawaan
 - `data/bank_soal.csv` – 101 judul × 10 pertanyaan (kolom `Judul Buku`, `No. Soal`, `Pertanyaan`).
-- `data/pool_random.csv` – daftar buku acak + level. ("Legenda Selat Bali" di daftar acak dipetakan ke "Terjadinya Selat Bali" di bank soal.)
+- `data/pool_random.csv` – daftar buku acak + level.
 
 ## Menjalankan lokal
 ```bash
