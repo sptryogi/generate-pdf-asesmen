@@ -48,9 +48,9 @@ with tab1:
 
     st.subheader("Unggah / ganti data murid")
     st.download_button("⬇️ Template data murid", template_xlsx(
-        ["NIS", "Nama Murid", "Kelas", "Level"], ["3724", "Aleena Humaira Jaya", "5A", "Mahir"]),
+        ["NIS", "Nama Murid", "Kelas", "Level", "Sekolah"], ["3724", "Aleena Humaira Jaya", "5A", "Mahir", "SD Contoh 1"]),
         "template_data_murid.xlsx")
-    f_murid = st.file_uploader("File Excel data murid (kolom wajib: NIS, Nama Murid, Level; Kelas opsional)",
+    f_murid = st.file_uploader("File Excel data murid (kolom wajib: NIS, Nama Murid, Level; Kelas & Sekolah opsional)",
                                type=["xlsx", "xls", "csv"], key="up_murid")
     if f_murid:
         try:
@@ -74,10 +74,10 @@ with tab2:
         st.warning("Simpan data murid dulu di tab **1️⃣ Data Murid**.")
     else:
         st.download_button("⬇️ Template alokasi", template_xlsx(
-            ["NIS", "Nama Murid", "Kelas", "Level Murid", "Judul Buku"],
-            ["3724", "Aleena Humaira Jaya", "5A", "Mahir", "Samuel Morse"]), "template_alokasi.xlsx")
+            ["NIS", "Nama Murid", "Kelas", "Level Murid", "Sekolah", "Judul Buku"],
+            ["3724", "Aleena Humaira Jaya", "5A", "Mahir", "SD Contoh 1", "Samuel Morse"]), "template_alokasi.xlsx")
         f_alok = st.file_uploader(
-            "File Excel alokasi (kolom: NIS, Nama Murid, Kelas, Level Murid, Judul Buku). "
+            "File Excel alokasi (kolom: NIS, Nama Murid, Kelas, Level Murid, Sekolah, Judul Buku). "
             "Judul kosong → buku acak sesuai level.", type=["xlsx", "xls", "csv"], key="up_alok")
 
         c1, c2, c3 = st.columns(3)
@@ -125,7 +125,7 @@ with tab2:
                     st.download_button(
                         f"Unduh contoh: {r['Nama (data murid)']} – {r['Judul Buku']}",
                         build_pdf(r["Judul Buku"], QMAP[r["Judul Buku"]], r["Nama (data murid)"],
-                                  r["NIS"], r["Kelas"], r["Level"], tanggal_str),
+                                  r["NIS"], r["Kelas"], r["Level"], tanggal_str, sekolah=r["Sekolah"]),
                         "contoh_asesmen.pdf", mime="application/pdf")
 
                 mode_label = st.radio(

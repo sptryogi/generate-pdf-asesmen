@@ -33,7 +33,7 @@ def plan_allocation(alokasi: pd.DataFrame, murid: pd.DataFrame, bank_titles, poo
         judul_raw = clean_text(r.get("Judul Buku"))
         row = {
             "Baris Excel": i + 2, "NIS": nis, "Nama (alokasi)": nama_alok, "Nama (data murid)": "",
-            "Status Nama": "", "Skor Nama": None, "Kelas": "", "Level": "",
+            "Status Nama": "", "Skor Nama": None, "Sekolah": "", "Kelas": "", "Level": "",
             "Judul (alokasi)": judul_raw, "Judul Buku": "", "Sumber Judul": "", "Status": "OK",
             "Keterangan": "",
         }
@@ -58,6 +58,7 @@ def plan_allocation(alokasi: pd.DataFrame, murid: pd.DataFrame, bank_titles, poo
         # Kelas & Level: utamakan file alokasi, jika kosong ambil dari data murid
         row["Kelas"] = clean_text(r.get("Kelas")) or ref.get("Kelas", "")
         row["Level"] = normalize_level(r.get("Level")) or ref.get("Level", "")
+        row["Sekolah"] = clean_text(r.get("Sekolah")) or ref.get("Sekolah", "")
 
         if judul_raw:
             judul, sc = matcher.match(judul_raw)
@@ -93,7 +94,7 @@ def build_zip(plan: pd.DataFrame, questions_map: dict, tanggal_str: str, suffix:
             for n, (_, r) in enumerate(todo.iterrows(), start=1):
                 items.append(dict(judul=r["Judul Buku"], questions=questions_map[r["Judul Buku"]],
                                   nama=r["Nama (data murid)"], nis=r["NIS"], kelas=r["Kelas"],
-                                  level=r["Level"], tanggal=tanggal_str))
+                                  level=r["Level"], tanggal=tanggal_str, sekolah=r["Sekolah"]))
                 if progress_cb:
                     progress_cb(n, len(todo))
             name = "Asesmen_Semua_Murid" + (f"_{_safe_filename(suffix)}" if suffix else "")
@@ -103,7 +104,7 @@ def build_zip(plan: pd.DataFrame, questions_map: dict, tanggal_str: str, suffix:
             pdf = build_pdf(
                 judul=r["Judul Buku"], questions=questions_map[r["Judul Buku"]],
                 nama=r["Nama (data murid)"], nis=r["NIS"], kelas=r["Kelas"],
-                level=r["Level"], tanggal=tanggal_str,
+                level=r["Level"], tanggal=tanggal_str, sekolah=r["Sekolah"],
             )
             parts = [r["NIS"], _safe_filename(r["Nama (data murid)"])]
             if suffix:

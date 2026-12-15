@@ -69,7 +69,7 @@ def _field(c, label, value, x, y, line_end, size=11):
         c.setFillColor(BLACK)
 
 
-def _header(c, judul, nama, nis, kelas, level, tanggal):
+def _header(c, judul, nama, nis, kelas, level, tanggal, sekolah=""):
     y = PAGE_H - 50
     c.setFillColor(BLACK)
     c.setFont(FONT_B, 18)
@@ -82,6 +82,8 @@ def _header(c, judul, nama, nis, kelas, level, tanggal):
     y -= 14
     _field(c, "Nama:", nama, LEFT, y, RIGHT)
     y -= 24
+    _field(c, "Sekolah:", sekolah, LEFT, y, RIGHT)
+    y -= 24
     # 4 kolom: NIS, Kelas, Level, Tanggal (proporsi seperti contoh)
     _field(c, "NIS:", nis, LEFT, y, LEFT + 97)
     _field(c, "Kelas:", kelas, LEFT + 113, y, LEFT + 217)
@@ -90,12 +92,12 @@ def _header(c, judul, nama, nis, kelas, level, tanggal):
     return y - 30
 
 
-def build_pdf(judul, questions, nama="", nis="", kelas="", level="", tanggal="", answer_lines=4) -> bytes:
+def build_pdf(judul, questions, nama="", nis="", kelas="", level="", tanggal="", answer_lines=4, sekolah="") -> bytes:
     """1 murid -> PDF 1 halaman. questions: list of (no, teks)."""
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=A4)
     c.setTitle(f"Asesmen Membaca - {judul} - {nama}")
-    _draw_page(c, judul, questions, nama, nis, kelas, level, tanggal, answer_lines)
+    _draw_page(c, judul, questions, nama, nis, kelas, level, tanggal, answer_lines, sekolah)
     c.showPage()
     c.save()
     return buf.getvalue()
@@ -103,7 +105,7 @@ def build_pdf(judul, questions, nama="", nis="", kelas="", level="", tanggal="",
 
 def build_pdf_merged(items, title="Asesmen Membaca") -> bytes:
     """Banyak murid -> 1 PDF, tiap murid tepat 1 halaman.
-    items: list of dict (judul, questions, nama, nis, kelas, level, tanggal)."""
+    items: list of dict (judul, questions, nama, nis, kelas, level, tanggal, sekolah)."""
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=A4)
     c.setTitle(title)
@@ -114,12 +116,12 @@ def build_pdf_merged(items, title="Asesmen Membaca") -> bytes:
     return buf.getvalue()
 
 
-def _draw_page(c, judul, questions, nama="", nis="", kelas="", level="", tanggal="", answer_lines=4):
+def _draw_page(c, judul, questions, nama="", nis="", kelas="", level="", tanggal="", answer_lines=4, sekolah=""):
     """Menggambar 1 halaman asesmen. Ukuran huruf/jarak dikecilkan otomatis agar selalu muat 1 halaman."""
     num_w = 20
     text_w = RIGHT - (LEFT + num_w)
 
-    y = _header(c, judul, nama, nis, kelas, level, tanggal)
+    y = _header(c, judul, nama, nis, kelas, level, tanggal, sekolah)
     avail = y - BOTTOM
 
     # Coba beberapa ukuran dari yang paling lega; pakai yang pertama muat 1 halaman

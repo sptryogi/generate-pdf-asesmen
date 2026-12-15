@@ -3,13 +3,13 @@
 Aplikasi untuk membuat PDF asesmen membaca per murid secara massal (hasil ZIP).
 
 ## Alur
-1. **Data Murid** – unggah Excel (kolom wajib `NIS`, `Nama Murid`, `Level`; `Kelas` opsional). Data disimpan dan bisa dihapus/diganti.
-2. **Alokasi & Generate** – unggah Excel alokasi (`NIS`, `Nama Murid`, `Kelas`, `Level Murid`, `Judul Buku`), lalu klik Generate → unduh ZIP.
+1. **Data Murid** – unggah Excel (kolom wajib `NIS`, `Nama Murid`, `Level`; `Kelas` dan `Sekolah` opsional). Data disimpan dan bisa dihapus/diganti.
+2. **Alokasi & Generate** – unggah Excel alokasi (`NIS`, `Nama Murid`, `Kelas`, `Level Murid`, `Sekolah`, `Judul Buku`), lalu klik Generate → unduh ZIP.
 
 ## Aturan pencocokan
 - **NIS**: harus sama persis dengan data murid. NIS yang tidak ditemukan dilewati (tercatat di laporan).
 - **Nama Murid**: dicocokkan longgar (salah ketik, nama tengah/belakang hilang, disingkat). PDF selalu memakai nama dari **data murid**; nama yang jauh berbeda ditandai "Perlu dicek".
-- **Kelas / Level**: diambil dari file alokasi; jika kosong diambil dari data murid.
+- **Kelas / Level / Sekolah**: diambil dari file alokasi; jika kosong diambil dari data murid.
 - **Judul Buku**: dicocokkan ke bank soal (abaikan besar-kecil huruf, titik/tanda baca, `&`=`dan`, beda 1–2 huruf). Judul yang tidak dikenali dilewati dan diberi saran judul terdekat.
 - **Judul kosong**: murid mendapat buku acak dari `data/pool_random.csv` sesuai level (Mahir/Madya/Pemula), dibagi merata.
 

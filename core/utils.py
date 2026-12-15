@@ -22,6 +22,7 @@ COLUMN_ALIASES = {
     "NIS": ["nis", "nomorinduksiswa", "noinduk", "nisn"],
     "Nama Murid": ["namamurid", "nama", "namasiswa", "namalengkap", "namapeserta"],
     "Kelas": ["kelas", "class", "rombel"],
+    "Sekolah": ["sekolah", "namasekolah", "asalsekolah", "school"],
     "Level": ["level", "levelmurid", "levelsiswa", "levelbaca"],
     "Judul Buku": ["judulbuku", "judul", "buku", "judulbacaan"],
 }
@@ -100,7 +101,10 @@ def questions_by_title(bank: pd.DataFrame) -> dict:
 # ---------------------------------------------------------------- data murid
 def load_murid():
     if MURID_PATH.exists():
-        return pd.read_csv(MURID_PATH, dtype=str).fillna("")
+        df = pd.read_csv(MURID_PATH, dtype=str).fillna("")
+        if "Sekolah" not in df.columns:  # data lama sebelum ada kolom Sekolah
+            df["Sekolah"] = ""
+        return df
     return None
 
 
@@ -122,11 +126,14 @@ def prepare_murid(df: pd.DataFrame):
         raise ValueError(f"Kolom wajib tidak ditemukan: {', '.join(missing)}")
     if "Kelas" not in df.columns:
         df["Kelas"] = ""
-    df = df[["NIS", "Nama Murid", "Kelas", "Level"]].copy()
+    if "Sekolah" not in df.columns:
+        df["Sekolah"] = ""
+    df = df[["NIS", "Nama Murid", "Kelas", "Level", "Sekolah"]].copy()
     df["NIS"] = df["NIS"].map(clean_nis)
     df["Nama Murid"] = df["Nama Murid"].map(clean_text)
     df["Kelas"] = df["Kelas"].map(clean_text)
     df["Level"] = df["Level"].map(normalize_level)
+    df["Sekolah"] = df["Sekolah"].map(clean_text)
     kosong = df["NIS"] == ""
     if kosong.any():
         msgs.append(f"{int(kosong.sum())} baris tanpa NIS diabaikan.")
