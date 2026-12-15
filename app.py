@@ -145,7 +145,8 @@ with tab2:
                         f"Asesmen_{suffix.strip() + '_' if suffix.strip() else ''}"
                         f"{dt.datetime.now():%Y%m%d_%H%M}.zip")
                 if "zip_data" in st.session_state:
-                    st.success("Selesai! ZIP berisi PDF asesmen + _laporan_generate.xlsx")
+                    st.success("Selesai! ZIP berisi PDF asesmen + Lembar_Kosong.pdf "
+                               f"({ok['Judul Buku'].nunique()} judul, 1 lembar per judul) + _laporan_generate.xlsx")
                     st.download_button("⬇️ Unduh ZIP", st.session_state["zip_data"],
                                        st.session_state["zip_name"], mime="application/zip", type="primary")
 

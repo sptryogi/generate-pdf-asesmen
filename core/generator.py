@@ -119,6 +119,13 @@ def build_zip(plan: pd.DataFrame, questions_map: dict, tanggal_str: str, suffix:
             if progress_cb:
                 progress_cb(n, len(todo))
 
+        # Lembar kosong: 1 halaman per judul buku unik (Nama, Sekolah, NIS, Kelas, Level, Tanggal dikosongkan)
+        ok_titles = list(dict.fromkeys(plan.loc[plan["Status"] == "OK", "Judul Buku"]))
+        if ok_titles:
+            blanks = [dict(judul=t, questions=questions_map[t]) for t in ok_titles]
+            bname = "Lembar_Kosong" + (f"_{_safe_filename(suffix)}" if suffix else "")
+            zf.writestr(f"{bname}.pdf", build_pdf_merged(blanks, title=bname))
+
         rep = io.BytesIO()
         plan.to_excel(rep, index=False, sheet_name="Laporan")
         zf.writestr("_laporan_generate.xlsx", rep.getvalue())

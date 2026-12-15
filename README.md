@@ -13,7 +13,7 @@ Aplikasi untuk membuat PDF asesmen membaca per murid secara massal (hasil ZIP).
 - **Judul Buku**: dicocokkan ke bank soal (abaikan besar-kecil huruf, titik/tanda baca, `&`=`dan`, beda 1–2 huruf). Judul yang tidak dikenali dilewati dan diberi saran judul terdekat.
 - **Judul kosong**: murid mendapat buku acak dari `data/pool_random.csv` sesuai level (Mahir/Madya/Pemula), dibagi merata.
 
-Isi ZIP: `NIS_Nama[_akhiran].pdf` untuk tiap murid + `_laporan_generate.xlsx`.
+Isi ZIP: `NIS_Nama[_akhiran].pdf` untuk tiap murid + `Lembar_Kosong.pdf` (1 lembar kosong per judul buku yang teralokasi) + `_laporan_generate.xlsx`.
 
 ## Data bawaan
 - `data/bank_soal.csv` – 101 judul × 10 pertanyaan (kolom `Judul Buku`, `No. Soal`, `Pertanyaan`).
