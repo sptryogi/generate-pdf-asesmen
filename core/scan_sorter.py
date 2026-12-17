@@ -11,7 +11,7 @@ import zipfile
 import pandas as pd
 from PIL import Image, ImageOps
 
-from .utils import TitleMatcher, clean_text, name_similarity
+from .utils import TitleMatcher, clean_text, murid_index, name_similarity, pick_murid
 
 HEADER_FRACTION = 0.27   # bagian atas halaman yang dibaca (judul s.d. baris NIS/Kelas/Level/Tanggal)
 RENDER_SCALE = 3.0       # ~216 dpi
@@ -83,11 +83,27 @@ def _nis_candidates(text: str):
     return [d for d in (_fix_digits(t) for t in re.findall(r"[0-9OoIl|SB]{3,}", cleaned)) if d]
 
 
+def _line_value(text: str, key: str) -> str:
+    for ln in text.splitlines():
+        if re.match(rf"\s*{key}\b", ln, re.I):
+            return re.sub(rf"^\s*{key}\s*[:;.\-]*\s*", "", ln, flags=re.I).strip()
+    return ""
+
+
 def _match_student(text: str, murid: pd.DataFrame, nis_set: dict):
     """Return (row_murid | None, cara, skor)."""
     hits = {n for n in _nis_candidates(text) if n in nis_set}
     if len(hits) == 1:
-        return nis_set[hits.pop()], "NIS", 1.0
+        cands = nis_set[hits.pop()]
+        if len(cands) == 1:
+            return cands[0], "NIS", 1.0
+        # NIS dipakai >1 murid: bedakan lewat nama & sekolah yang tercetak di header
+        nama = _line_value(text, "nama")
+        sekolah = _line_value(text, "sekolah")
+        row, _ = pick_murid(cands, nama, sekolah)
+        if row is not None:
+            return row, "NIS + Nama", 1.0
+        return None, "NIS ganda, nama tidak jelas", 0.0
     if len(hits) > 1:
         return None, "NIS ganda terbaca", 0.0
 
@@ -118,7 +134,7 @@ def _title_from_text(text: str, matcher: TitleMatcher):
 
 def classify_pages(pages, murid: pd.DataFrame, titles, allowed_schools=None, progress_cb=None):
     """Baca tiap halaman -> list hasil (dict). Halaman terbalik 180° dicoba ulang otomatis."""
-    nis_set = {r["NIS"]: r for _, r in murid.iterrows()}
+    nis_set = murid_index(murid)
     matcher = TitleMatcher(titles)
     results = []
     for n, pg in enumerate(pages, start=1):

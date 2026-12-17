@@ -6,8 +6,8 @@ import zipfile
 import pandas as pd
 
 from .pdf_builder import build_pdf, build_pdf_merged
-from .utils import (RandomPicker, TitleMatcher, clean_nis, clean_text, name_similarity,
-                    name_status, normalize_level)
+from .utils import (RandomPicker, TitleMatcher, clean_nis, clean_text, murid_index, name_similarity,
+                    name_status, normalize_level, pick_murid)
 
 
 def _safe_filename(s: str) -> str:
@@ -22,7 +22,7 @@ def plan_allocation(alokasi: pd.DataFrame, murid: pd.DataFrame, bank_titles, poo
     if "Judul Buku" not in alokasi.columns:
         raise ValueError("Kolom 'Judul Buku' tidak ditemukan di file alokasi.")
 
-    murid_map = {r["NIS"]: r for _, r in murid.iterrows()}
+    murid_map = murid_index(murid)
     matcher = TitleMatcher(bank_titles)
     picker = RandomPicker(pool, seed=seed)
     rows = []
@@ -41,9 +41,14 @@ def plan_allocation(alokasi: pd.DataFrame, murid: pd.DataFrame, bank_titles, poo
             row.update(Status="Dilewati", Keterangan="NIS kosong")
             rows.append(row)
             continue
-        ref = murid_map.get(nis)
-        if ref is None:
+        cands = murid_map.get(nis)
+        if not cands:
             row.update(Status="Dilewati", Keterangan="NIS tidak ada di data murid")
+            rows.append(row)
+            continue
+        ref, alasan = pick_murid(cands, nama_alok, clean_text(r.get("Sekolah")))
+        if ref is None:
+            row.update(Status="Dilewati", Keterangan=alasan)
             rows.append(row)
             continue
 

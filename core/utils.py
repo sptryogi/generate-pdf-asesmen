@@ -138,12 +138,47 @@ def prepare_murid(df: pd.DataFrame):
     if kosong.any():
         msgs.append(f"{int(kosong.sum())} baris tanpa NIS diabaikan.")
         df = df[~kosong]
-    dup = df["NIS"].duplicated(keep="first")
-    if dup.any():
-        msgs.append(f"{int(dup.sum())} NIS ganda, hanya baris pertama yang dipakai: "
-                    + ", ".join(df.loc[dup, "NIS"].unique()[:10]))
-        df = df[~dup]
+    # NIS sama TAPI nama beda -> semua tetap dipakai. Hanya baris yang benar-benar kembar
+    # (NIS sama + nama sama) yang dibuang.
+    kunci = df["NIS"] + "|" + df["Nama Murid"].map(_norm_name)
+    kembar = kunci.duplicated(keep="first")
+    if kembar.any():
+        msgs.append(f"{int(kembar.sum())} baris kembar (NIS dan nama sama) dibuang: "
+                    + ", ".join(df.loc[kembar, "NIS"].unique()[:10]))
+        df = df[~kembar]
+    ganda = df[df["NIS"].duplicated(keep=False)]
+    if len(ganda):
+        msgs.append(f"INFO: {ganda['NIS'].nunique()} NIS dipakai lebih dari satu murid (nama berbeda), "
+                    "semuanya tetap dipakai: " + ", ".join(ganda["NIS"].unique()[:10])
+                    + ". Pastikan Nama Murid di file alokasi terisi agar tidak tertukar.")
     return df.reset_index(drop=True), msgs
+
+
+def murid_index(murid: pd.DataFrame) -> dict:
+    """NIS -> daftar baris murid (bisa lebih dari satu jika NIS dipakai bersama)."""
+    idx = {}
+    for _, r in murid.iterrows():
+        idx.setdefault(r["NIS"], []).append(r)
+    return idx
+
+
+def pick_murid(cands: list, nama: str = "", sekolah: str = ""):
+    """Pilih satu murid dari kandidat ber-NIS sama berdasarkan nama (dan sekolah bila ada).
+    Return (row | None, alasan_gagal)."""
+    if len(cands) == 1:
+        return cands[0], ""
+    if not clean_text(nama) and not clean_text(sekolah):
+        return None, "NIS dipakai lebih dari satu murid; isi Nama Murid di alokasi untuk membedakan"
+    scored = []
+    for r in cands:
+        sc = name_similarity(nama, r["Nama Murid"]) if clean_text(nama) else 0.0
+        if clean_text(sekolah) and _norm_name(sekolah) == _norm_name(r.get("Sekolah", "")):
+            sc += 0.3
+        scored.append((sc, r))
+    scored.sort(key=lambda x: -x[0])
+    if scored[0][0] >= 0.55 and (scored[0][0] - scored[1][0] >= 0.1):
+        return scored[0][1], ""
+    return None, "NIS dipakai lebih dari satu murid dan nama tidak cukup jelas untuk membedakan"
 
 
 # ---------------------------------------------------------------- pencocokan nama

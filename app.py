@@ -58,7 +58,7 @@ with tab1:
         try:
             df, msgs = prepare_murid(read_excel_any(f_murid))
             for m in msgs:
-                st.warning(m)
+                (st.info if m.startswith("INFO") else st.warning)(m)
             st.write(f"Pratinjau: {len(df)} murid")
             st.dataframe(df.head(50), use_container_width=True)
             if st.button("💾 Simpan data murid" + (" (ganti data lama)" if murid is not None else ""),
