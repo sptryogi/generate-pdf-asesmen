@@ -183,7 +183,7 @@ with tab4:
             ok = rep[rep["Status"] == "OK"]
             st.success(f"{len(ok)} dari {len(rep)} halaman berhasil dipilah ke {ok['Sekolah'].nunique()} sekolah.")
             for name, data in zips.items():
-                n_files = len(zipfile.ZipFile(io.BytesIO(data)).namelist())
+                n_files = len([x for x in zipfile.ZipFile(io.BytesIO(data)).namelist() if x.endswith(".pdf")])
                 st.download_button(f"⬇️ {name} ({n_files} file)", data, name, mime="application/zip", key=f"dl_{name}")
             st.download_button("⬇️ Laporan pemilahan (xlsx)", rep_xlsx, "laporan_pemilahan_scan.xlsx")
             if (rep["Status"] != "OK").any():

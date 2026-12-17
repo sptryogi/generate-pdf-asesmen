@@ -11,7 +11,7 @@ import zipfile
 import pandas as pd
 from PIL import Image, ImageOps
 
-from .utils import TitleMatcher, clean_text, murid_index, name_similarity, pick_murid
+from .utils import LEVELS, TitleMatcher, normalize_level, clean_text, murid_index, name_similarity, pick_murid
 
 HEADER_FRACTION = 0.27   # bagian atas halaman yang dibaca (judul s.d. baris NIS/Kelas/Level/Tanggal)
 RENDER_SCALE = 3.0       # ~216 dpi
@@ -182,13 +182,16 @@ def build_school_zips(results):
             for r in items:
                 base = "_".join(p for p in (r["student"]["NIS"], _safe(r["student"]["Nama Murid"]),
                                             _safe(r["judul"])) if p)
+                lv = normalize_level(r["student"].get("Level", ""))
+                folder = lv if lv in LEVELS.values() else "Tanpa_Level"   # Pemula / Madya / Mahir
                 name, k = base, 2
-                while name in used:
+                while (folder, name) in used:
                     name = f"{base}_{k}"
                     k += 1
-                used.add(name)
-                r["file"] = f"{_safe(school)}/{name}.pdf"
-                zf.writestr(f"{name}.pdf", r["pdf"])
+                used.add((folder, name))
+                r["level"] = folder
+                r["file"] = f"{folder}/{name}.pdf"
+                zf.writestr(f"{folder}/{name}.pdf", r["pdf"])
         zips[f"{_safe(school)}.zip"] = buf.getvalue()
 
     if rest:
@@ -203,6 +206,6 @@ def build_school_zips(results):
         "File scan": r["src"], "Halaman": r["page"], "Status": r["status"], "Dicocokkan lewat": r["cara"],
         "NIS": r["student"]["NIS"] if r["student"] is not None else "",
         "Nama": r["student"]["Nama Murid"] if r["student"] is not None else "",
-        "Sekolah": r["sekolah"], "Judul (terbaca)": r["judul"],
+        "Sekolah": r["sekolah"], "Folder Level": r.get("level", ""), "Judul (terbaca)": r["judul"],
     } for r in results])
     return zips, rep

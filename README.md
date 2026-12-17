@@ -16,7 +16,7 @@ Aplikasi untuk membuat PDF asesmen membaca per murid secara massal (hasil ZIP).
 Isi ZIP: `NIS_Nama[_akhiran].pdf` untuk tiap murid + `Lembar_Kosong.pdf` (1 lembar kosong per judul buku yang teralokasi) + `_laporan_generate.xlsx`.
 
 ## Pilah hasil scan per sekolah
-Tab **Pilah Hasil Scan**: unggah scan lembar yang sudah dikerjakan (PDF banyak halaman/banyak PDF/gambar). Header lembar (NIS, Nama) tercetak otomatis dari data murid, jadi dibaca dengan OCR lalu dicocokkan ke data murid (NIS utama, nama sebagai cadangan). Hasilnya satu ZIP per sekolah (`NIS_Nama_Judul.pdf`), plus `Perlu_Dipilah_Manual.zip` untuk halaman yang tidak terbaca dan laporan xlsx.
+Tab **Pilah Hasil Scan**: unggah scan lembar yang sudah dikerjakan (PDF banyak halaman/banyak PDF/gambar). Header lembar (NIS, Nama) tercetak otomatis dari data murid, jadi dibaca dengan OCR lalu dicocokkan ke data murid (NIS utama, nama sebagai cadangan). Hasilnya satu ZIP per sekolah, di dalamnya folder `Pemula/`, `Madya/`, `Mahir/` (sesuai Level murid di data murid) berisi `NIS_Nama_Judul.pdf`, plus `Perlu_Dipilah_Manual.zip` untuk halaman yang tidak terbaca dan laporan xlsx.
 - Butuh Tesseract: di Streamlit Cloud otomatis lewat `packages.txt`; lokal install `tesseract-ocr`.
 - Data murid harus berisi kolom **Sekolah**. Scan sebaiknya ≥150 dpi dan header tidak tertutup coretan.
 
