@@ -1,11 +1,13 @@
 import datetime as dt
 import io
+import zipfile
 
 import pandas as pd
 import streamlit as st
 
 from core.generator import build_zip, plan_allocation
 from core.pdf_builder import build_pdf, format_tanggal
+from core.scan_sorter import build_school_zips, classify_pages, load_pages
 from core.utils import (delete_murid, load_bank_soal, load_murid, load_pool_random,
                         prepare_murid, questions_by_title, read_excel_any, save_murid)
 
@@ -30,7 +32,7 @@ TITLES = list(QMAP.keys())
 st.title("📄 Generator PDF Asesmen Membaca")
 st.caption(f"Bank soal: {len(TITLES)} judul buku × 10 pertanyaan · Pool buku acak: {len(POOL)} judul")
 
-tab1, tab2, tab3 = st.tabs(["1️⃣ Data Murid", "2️⃣ Alokasi & Generate", "📚 Bank Soal"])
+tab1, tab2, tab4, tab3 = st.tabs(["1️⃣ Data Murid", "2️⃣ Alokasi & Generate", "🗂️ Pilah Hasil Scan", "📚 Bank Soal"])
 
 # ------------------------------------------------------------------ TAB 1
 with tab1:
@@ -149,6 +151,46 @@ with tab2:
                                f"({ok['Judul Buku'].nunique()} judul, 1 lembar per judul) + _laporan_generate.xlsx")
                     st.download_button("⬇️ Unduh ZIP", st.session_state["zip_data"],
                                        st.session_state["zip_name"], mime="application/zip", type="primary")
+
+# ------------------------------------------------------------------ TAB 4 (pilah scan)
+with tab4:
+    murid = load_murid()
+    if murid is None:
+        st.warning("Simpan data murid dulu di tab **1️⃣ Data Murid** (kolom Sekolah harus terisi).")
+    else:
+        st.caption("Unggah hasil scan lembar asesmen (PDF banyak halaman, banyak PDF, atau gambar). "
+                   "Aplikasi membaca NIS/nama yang tercetak di header, mencocokkannya dengan data murid, "
+                   "lalu mengelompokkan per sekolah menjadi satu ZIP per sekolah.")
+        sekolah_list = sorted({x or "Tanpa_Sekolah" for x in murid["Sekolah"]})
+        pilih_sekolah = st.multiselect("Sekolah yang dipilah", sekolah_list, default=sekolah_list)
+        scans = st.file_uploader("Hasil scan", type=["pdf", "png", "jpg", "jpeg", "tif", "tiff"],
+                                 accept_multiple_files=True, key="up_scan")
+        if scans and st.button("🔍 Pilah hasil scan", type="primary"):
+            try:
+                pages = load_pages(scans)
+                bar = st.progress(0.0, text="Membaca halaman...")
+                res = classify_pages(pages, murid, TITLES, allowed_schools=set(pilih_sekolah),
+                                     progress_cb=lambda n, t: bar.progress(n / t, text=f"Membaca halaman {n}/{t}"))
+                bar.empty()
+                zips, rep = build_school_zips(res)
+                rb = io.BytesIO()
+                rep.to_excel(rb, index=False)
+                st.session_state["scan_out"] = (zips, rep, rb.getvalue())
+            except Exception as e:
+                st.error(f"Gagal memproses scan: {e}")
+        if "scan_out" in st.session_state:
+            zips, rep, rep_xlsx = st.session_state["scan_out"]
+            ok = rep[rep["Status"] == "OK"]
+            st.success(f"{len(ok)} dari {len(rep)} halaman berhasil dipilah ke {ok['Sekolah'].nunique()} sekolah.")
+            for name, data in zips.items():
+                n_files = len(zipfile.ZipFile(io.BytesIO(data)).namelist())
+                st.download_button(f"⬇️ {name} ({n_files} file)", data, name, mime="application/zip", key=f"dl_{name}")
+            st.download_button("⬇️ Laporan pemilahan (xlsx)", rep_xlsx, "laporan_pemilahan_scan.xlsx")
+            if (rep["Status"] != "OK").any():
+                st.warning("Halaman ini tidak terpilah otomatis (ada di `Perlu_Dipilah_Manual.zip`):")
+                st.dataframe(rep[rep["Status"] != "OK"], use_container_width=True)
+            with st.expander("Lihat seluruh laporan"):
+                st.dataframe(rep, use_container_width=True)
 
 # ------------------------------------------------------------------ TAB 3
 with tab3:
